@@ -17,11 +17,14 @@ Sur une copie fraîche sans dépendances, lancer d’abord `npm.cmd ci`. Cette c
 
 Une fois `.github/workflows/ios-build.yml` présent sur la branche par défaut, ouvrir **Actions → Contrôle iOS sur appareil → Run workflow**. Le lancement est manuel. Le runner `macos-15` utilise Xcode 26.3 pour le test de compatibilité. Pour une compilation respectant le minimum Xcode 26.4 d’[Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/), sélectionner `macos-26` avec Xcode 26.6. Consulter les inventaires [macOS 15](https://github.com/actions/runner-images/blob/main/images/macos/macos-15-Readme.md) et [macOS 26](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-Readme.md) si GitHub change les versions disponibles.
 
-Avec GitHub CLI authentifié et les droits d’exécution des workflows, lancer une seule des deux commandes.
+Par défaut, `macos-26-intel` utilise Xcode 26.6 sur un Mac Intel. La cible reste un iPhone physique. Si GitHub ne trouve aucune machine disponible après plusieurs tentatives, lancer un nouveau workflow avec l’autre architecture (`macos-26` pour ARM64 ou `macos-26-intel` pour Intel). Relancer un ancien job reprend ses paramètres.
+
+Avec GitHub CLI authentifié et les droits d’exécution des workflows, lancer une seule des commandes.
 
 ```powershell
-gh workflow run ios-build.yml --ref main -f runner=macos-15
+gh workflow run ios-build.yml --ref main -f runner=macos-26-intel
 gh workflow run ios-build.yml --ref main -f runner=macos-26
+gh workflow run ios-build.yml --ref main -f runner=macos-15
 ```
 
 Le job installe les dépendances verrouillées, vérifie Expo et TypeScript, génère le projet iOS, installe les pods puis compile en Release pour la destination générique iPhone. Le réglage temporaire `CODE_SIGNING_ALLOWED=NO` concerne uniquement cette vérification sans identifiants. Le job ne publie aucun fichier installable et ne modifie aucun réglage de signature dans le projet.

@@ -4,20 +4,21 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: "macos-15 pour le contrôle de compatibilité, macos-26 recommandé pour Expo 58"
+        description: "Mac de compilation (Intel par défaut, ARM64 en alternative)"
         required: true
         type: choice
-        default: macos-15
+        default: macos-26-intel
         options:
-          - macos-15
+          - macos-26-intel
           - macos-26
+          - macos-15
 
 permissions:
   contents: read
 
 jobs:
   ios:
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 60
     env:
       EXPO_NO_TELEMETRY: '1'
@@ -34,10 +35,10 @@ jobs:
       - name: Sélectionner Xcode
         shell: bash
         env:
-          BUILD_RUNNER: ${{ inputs.runner || 'macos-15' }}
+          BUILD_RUNNER: ${{ inputs.runner || 'macos-26-intel' }}
         run: |
           set -euo pipefail
-          if [[ "$BUILD_RUNNER" == "macos-26" ]]; then
+          if [[ "$BUILD_RUNNER" == "macos-26" || "$BUILD_RUNNER" == "macos-26-intel" ]]; then
             export DEVELOPER_DIR=/Applications/Xcode_26.6.app/Contents/Developer
           else
             export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
