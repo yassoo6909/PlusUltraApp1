@@ -27,7 +27,9 @@ gh workflow run ios-build.yml --ref main -f runner=macos-26
 gh workflow run ios-build.yml --ref main -f runner=macos-15
 ```
 
-Le job installe les dépendances verrouillées, vérifie Expo et TypeScript, génère le projet iOS, installe les pods puis compile en Release pour la destination générique iPhone. Le réglage temporaire `CODE_SIGNING_ALLOWED=NO` concerne uniquement cette vérification sans identifiants. Le job ne publie aucun fichier installable et ne modifie aucun réglage de signature dans le projet.
+Le job peut aussi être lancé en poussant sur `main` un commit dont le message contient `[build-ipa]`. Il installe les dépendances, vérifie Expo et TypeScript, génère le projet, installe les pods et compile pour iPhone en Release. Il vérifie le binaire arm64, l’identifiant, le bundle JavaScript, les ressources et l’intégrité du paquet.
+
+Après réussite, ouvrir le résumé de l’exécution dans GitHub Actions et télécharger **Artifacts → PlusUltra-unsigned** avec un compte GitHub connecté. Extraire le ZIP une seule fois pour récupérer `PlusUltra-unsigned.ipa`. Cet artefact est partagé pendant sept jours avec les personnes ayant accès au dépôt. Le paquet doit être signé séparément pour l’installation sur iPhone. Le workflow ne reçoit aucun certificat Apple.
 
 ## Obtenir un IPA signé
 
