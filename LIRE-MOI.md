@@ -2,7 +2,63 @@
 
 Ce dossier contient le code source et les ressources de la version de test. Il ne contient ni identifiants, ni historique de séances, ni photos personnelles. La version de test est isolée de la version complète par son identifiant iOS. Apple Santé et Apple Watch sont laissés de côté dans cette copie pour simplifier la signature gratuite. Le projet original conserve les deux intégrations.
 
-## Sur le Mac
+## Vérification depuis Windows
+
+Depuis la racine du dépôt, avec Node.js 24 et npm, vérifier une installation existante dans PowerShell.
+
+```powershell
+npx.cmd expo config --json
+npx.cmd tsc --noEmit
+```
+
+Sur une copie fraîche sans dépendances, lancer d’abord `npm.cmd ci`. Cette commande remplace le dossier `node_modules` s’il existe. La configuration EAS du projet est déjà enregistrée dans `app.json` et `eas.json`.
+
+## Contrôle macOS dans GitHub Actions
+
+Une fois `.github/workflows/ios-build.yml` présent sur la branche par défaut, ouvrir **Actions → Contrôle iOS sur appareil → Run workflow**. Le lancement est manuel. Le runner `macos-15` utilise Xcode 26.3 pour le test de compatibilité. Pour une compilation respectant le minimum Xcode 26.4 d’[Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/), sélectionner `macos-26` avec Xcode 26.6. Consulter les inventaires [macOS 15](https://github.com/actions/runner-images/blob/main/images/macos/macos-15-Readme.md) et [macOS 26](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-Readme.md) si GitHub change les versions disponibles.
+
+Avec GitHub CLI authentifié et les droits d’exécution des workflows, lancer une seule des deux commandes.
+
+```powershell
+gh workflow run ios-build.yml --ref main -f runner=macos-15
+gh workflow run ios-build.yml --ref main -f runner=macos-26
+```
+
+Le job installe les dépendances verrouillées, vérifie Expo et TypeScript, génère le projet iOS, installe les pods puis compile en Release pour la destination générique iPhone. Le réglage temporaire `CODE_SIGNING_ALLOWED=NO` concerne uniquement cette vérification sans identifiants. Le job ne publie aucun fichier installable et ne modifie aucun réglage de signature dans le projet.
+
+## Obtenir un IPA signé
+
+Les trois profils iOS ciblent des appareils physiques. `development` est une compilation Debug classique sans client de développement Expo. Pour installer une version autonome sur un iPhone enregistré, utiliser `preview`. Pour TestFlight ou l’App Store, utiliser `production`.
+
+**Prérequis de distribution** — accès à l’équipe Apple Developer Program, App ID correspondant à `com.yassine.plusultra.personal`, certificat Apple Distribution avec sa clé privée et profil de provisionnement compatible avec le mode de distribution. Vérifier la disponibilité de cet identifiant dans l’équipe Apple. Une utilisation antérieure dans une Personal Team peut nécessiter un autre identifiant. Ne jamais déposer de clés, certificats ou mots de passe dans Git.
+
+### Avec EAS Build
+
+Ces commandes transmettent le projet à Expo lors de la compilation. Vérifier les droits sur le projet Expo et les quotas avant de démarrer. Autoriser EAS à gérer la signature avec l’équipe Apple appropriée, ou utiliser des identifiants déjà configurés. Pour l’[installation ad hoc](https://docs.expo.dev/build/internal-distribution/), enregistrer l’UDID de l’iPhone avant de générer le profil. Sauter la commande d’enregistrement si l’appareil est déjà déclaré.
+
+```powershell
+npx.cmd eas-cli@28.5.0 login
+npx.cmd eas-cli@28.5.0 device:create
+npx.cmd eas-cli@28.5.0 build --platform ios --profile preview
+```
+
+Récupérer l’IPA et le lien d’installation sur la page du build. Pour TestFlight, lancer à la place `npx.cmd eas-cli@28.5.0 build --platform ios --profile production`. Prévoir une fiche App Store Connect et un envoi séparé du binaire. Les UDID ne sont pas requis pour TestFlight.
+
+### Avec un job macOS de distribution distinct
+
+Après les mêmes étapes de génération et d’installation des pods, importer le certificat et la clé privée dans un trousseau temporaire, installer le profil de provisionnement et préparer un `ExportOptions.plist` adapté à la version de Xcode, à la méthode de distribution et à l’équipe. Configurer la signature Release uniquement sur la cible PlusUltra générée, pour éviter d’imposer le profil de l’application aux pods. Le job protégé doit fournir `EXPORT_OPTIONS_PLIST` (chemin du fichier). Une fois la signature configurée, exécuter depuis la racine du dépôt les commandes suivantes.
+
+```bash
+xcodebuild -workspace ios/PlusUltra.xcworkspace -scheme PlusUltra \
+  -configuration Release -destination 'generic/platform=iOS' \
+  -archivePath "$RUNNER_TEMP/PlusUltra.xcarchive" archive
+xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/PlusUltra.xcarchive" \
+  -exportPath "$RUNNER_TEMP/export" -exportOptionsPlist "$EXPORT_OPTIONS_PLIST"
+```
+
+Le job de distribution doit conserver le fichier `.ipa` exporté avant la suppression du runner. Une installation ou une nouvelle signature avec un outil externe tel qu’iLoader reste séparée et exige une signature valide pour l’appareil.
+
+## Test personnel sur Mac avec un compte Apple gratuit
 
 1. Installer Xcode avec le SDK iOS, Node.js 24 et CocoaPods. Ouvrir Xcode une première fois et connecter son compte Apple dans Xcode → Settings → Accounts.
 2. Décompresser cette archive. Dans Terminal, taper cd suivi d’une espace, glisser le dossier décompressé dans le Terminal et valider.

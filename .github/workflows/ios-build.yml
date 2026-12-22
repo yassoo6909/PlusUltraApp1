@@ -1,0 +1,80 @@
+name: Contrôle iOS sur appareil
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "macos-15 pour le contrôle de compatibilité, macos-26 recommandé pour Expo 58"
+        required: true
+        type: choice
+        default: macos-15
+        options:
+          - macos-15
+          - macos-26
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    timeout-minutes: 60
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      COCOAPODS_DISABLE_STATS: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Sélectionner Xcode
+        shell: bash
+        env:
+          BUILD_RUNNER: ${{ inputs.runner || 'macos-15' }}
+        run: |
+          set -euo pipefail
+          if [[ "$BUILD_RUNNER" == "macos-26" ]]; then
+            export DEVELOPER_DIR=/Applications/Xcode_26.6.app/Contents/Developer
+          else
+            export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
+            echo "::warning::Expo 58 demande Xcode 26.4 ou supérieur. Utiliser macos-26 pour la configuration prise en charge."
+          fi
+          test -d "$DEVELOPER_DIR"
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          pod --version
+
+      - name: Installer les dépendances verrouillées
+        run: npm ci
+      - name: Vérifier Expo et TypeScript
+        run: |
+          npx expo config --json > "$RUNNER_TEMP/expo-config.json"
+          npx tsc --noEmit
+      - name: Générer le projet iOS
+        run: npx expo prebuild --platform ios --no-install
+      - name: Installer les pods
+        working-directory: ios
+        run: pod install
+      - name: Compiler en Release pour iPhone sans exporter d’archive
+        working-directory: ios
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          workspaces=(*.xcworkspace)
+          if [[ ${#workspaces[@]} -ne 1 ]]; then
+            echo "::error::Un seul espace de travail Xcode est attendu dans ios/"
+            exit 1
+          fi
+          workspace="${workspaces[0]}"
+          scheme="${workspace%.xcworkspace}"
+          # Contrôle de compilation uniquement. Aucun secret, export ou paquet installable.
+          xcodebuild -workspace "$workspace" -scheme "$scheme" \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO build
