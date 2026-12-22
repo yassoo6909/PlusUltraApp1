@@ -1,0 +1,56 @@
+import { StyleSheet } from 'react-native';
+
+export const c = {
+  bg: '#0C0C0E',
+  surface: '#1C1C1F',
+  raised: '#2A2A2E',
+  line: '#37373B',
+  text: '#FAFAFA',
+  muted: '#B1B1B9',
+  dim: '#9999A3',
+  accent: '#FF763E',
+  ink: '#160F0C',
+  cool: '#B5ADFF',
+  green: '#86E3BA',
+  red: '#FF8282',
+};
+
+export const s = StyleSheet.create({
+  fill: { flex: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  spread: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 26, gap: 18 },
+  detailFooter: { paddingRight: 80 },
+  footer: { paddingHorizontal: 20, paddingBottom: 12, paddingTop: 10, gap: 8, backgroundColor: c.bg },
+  card: { backgroundColor: c.surface, borderRadius: 23, padding: 18, gap: 12 },
+  list: { backgroundColor: c.surface, borderRadius: 22, paddingHorizontal: 16 },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: c.line },
+  title: { color: c.text, fontSize: 34, letterSpacing: -1.35, fontWeight: '700' },
+  section: { color: c.text, fontSize: 22, fontWeight: '700', letterSpacing: -0.65 },
+  heading: { color: c.text, fontSize: 18, fontWeight: '600', letterSpacing: -0.4 },
+  body: { color: c.text, fontSize: 16, lineHeight: 22 },
+  muted: { color: c.muted, fontSize: 14, lineHeight: 20 },
+  label: {
+    color: c.muted,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.95,
+    textTransform: 'uppercase',
+  },
+  number: {
+    color: c.text,
+    fontSize: 27,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    letterSpacing: -0.85,
+  },
+  action: { color: c.accent, fontSize: 15, fontWeight: '600' },
+  field: {
+    minHeight: 48,
+    borderRadius: 13,
+    backgroundColor: c.raised,
+    paddingHorizontal: 13,
+    fontSize: 16,
+    color: c.text,
+  },
+});

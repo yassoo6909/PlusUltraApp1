@@ -1,0 +1,180 @@
+.review {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #151516;
+  color: #fff;
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+}
+.review header,
+.review footer {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.review header {
+  box-sizing: border-box;
+  width: min(100%, 430px);
+  padding: 12px 4px;
+}
+.review strong {
+  margin-right: auto;
+  color: #b6b6bc;
+  font-size: 13px;
+  font-weight: 500;
+}
+.review main {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 430px);
+  flex: 1;
+  min-height: 0;
+  max-height: 870px;
+  overflow: hidden;
+  border-radius: 34px;
+  box-shadow:
+    0 0 0 1px #ffffff26,
+    0 20px 60px #0005;
+  margin-bottom: 16px;
+  line-height: normal;
+}
+@media (max-width: 470px) {
+  .review main {
+    margin: 0;
+    border-radius: 0;
+  }
+}
+.review .picking * {
+  cursor: crosshair !important;
+}
+.review .picking :hover:not(:has(:hover)) {
+  outline: 2px solid #ff814b;
+  outline-offset: -2px;
+  background-color: #ff814b26;
+}
+.review header button,
+.review dialog button {
+  font:
+    600 13px system-ui,
+    sans-serif;
+  background: #303034;
+  color: white;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.review button:hover {
+  filter: brightness(1.2);
+}
+.review button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.review button.primary {
+  color: #180d08;
+  background: #ff814b;
+}
+.review dialog {
+  box-sizing: border-box;
+  border: 1px solid #ffffff30;
+  border-radius: 22px;
+  color: white;
+  background: #202023;
+  width: min(410px, 94vw);
+  padding: 22px;
+  overflow-wrap: anywhere;
+}
+.review dialog::backdrop {
+  background: #070708b0;
+}
+.review h2 {
+  font-size: 19px;
+  margin: 0 0 16px;
+}
+.review label,
+.review p {
+  color: #c6c6c9;
+}
+.review dialog input,
+.review dialog textarea,
+.review .note {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 6px 0 14px;
+  border: 1px solid #ffffff30;
+  border-radius: 12px;
+  background: #121214;
+  color: white;
+  padding: 12px;
+  font: inherit;
+  white-space: pre-wrap;
+  text-align: left;
+}
+.review .note b {
+  display: block;
+  color: #ff814b;
+  margin-bottom: 5px;
+}
+.review footer {
+  margin-top: 18px;
+}
+
+.review main input:focus-visible {
+  outline: 2px solid #ff814b;
+}
+.review main [role='button']:focus-visible,
+.review main [role='tab']:focus-visible {
+  outline: 2px solid white;
+}
+.review main [role='button'],
+.review main [role='tab'] {
+  transition:
+    opacity 0.12s,
+    transform 0.14s,
+    background-color 0.15s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .review main * {
+    transition: none !important;
+  }
+}
+@media (max-width: 470px) {
+  .review header {
+    padding: 5px 14px;
+  }
+  .review header strong {
+    font-size: 12px;
+  }
+}
+
+@media (max-height: 740px) {
+  .review header {
+    padding-block: 5px;
+  }
+  .review main {
+    margin-bottom: 8px;
+  }
+}
+
+/* Prevent the browser from scrolling the artwork inside the clipped card on focus. */
+[data-testid='day-card'] {
+  overflow: clip !important;
+}
+
+[data-testid='pu-sheet'] * {
+  scrollbar-width: thin;
+  scrollbar-color: #595960 transparent;
+}
+[data-testid='pu-sheet'] input:focus-visible {
+  outline: 2px solid #ff814b;
+  outline-offset: -2px;
+}
