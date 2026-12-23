@@ -52,10 +52,14 @@ export default function ProfileScreen() {
     setConnecting(true);
     setHealthMessage('');
     try {
-      if (!(await appleHealth.authorize())) {
-        setHealthMessage(
-          'Accès aux entraînements indisponible ou refusé. Vérifie les autorisations de PlusUltra dans Santé.'
-        );
+      const result = await appleHealth.authorize();
+      if (result !== 'authorized') {
+        setHealthMessage({
+          unavailable: 'Santé est indisponible sur cet appareil.',
+          denied: 'Accès refusé. Dans Santé, ouvre ton profil, puis Apps et services → PlusUltra. Active l’écriture des entraînements.',
+          signature: 'La signature de cette installation ne permet pas HealthKit. Vérifie le profil de provisionnement et la signature finale de l’app.',
+          error: 'Impossible de demander l’accès. Déverrouille ton iPhone et réessaie. Si aucune demande ne s’affiche, vérifie que la signature autorise HealthKit.',
+        }[result]);
         return;
       }
       dispatch({ type: 'HEALTH_ENABLE', enabled: true });
@@ -251,7 +255,7 @@ export default function ProfileScreen() {
             icon="heart"
             sub={
               !appleHealth
-                ? 'Application iPhone requise'
+                ? Platform.OS === 'ios' ? 'Module HealthKit absent' : 'Application iPhone requise'
                 : !healthSync.enabled
                   ? 'Non connecté'
                   : failed

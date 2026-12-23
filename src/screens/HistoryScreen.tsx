@@ -24,6 +24,15 @@ function SessionDetails({ session }: { session: WorkoutSession }) {
     <>
       <View style={{ gap: 4 }}>
         <Text style={s.muted}>{session.programName}</Text>
+        {session.healthStatus && (
+          <Text style={[s.muted, session.healthStatus === 'failed' && { color: c.red }]}>
+            {session.healthStatus === 'saved'
+              ? 'Apple Santé · séance enregistrée'
+              : session.healthStatus === 'pending'
+                ? 'Apple Santé · envoi en cours'
+                : 'Apple Santé · échec, réessaie dans Profil'}
+          </Text>
+        )}
         <Text style={s.muted}>
           {dateLabel(session.date)} ·{' '}
           {new Date(session.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
@@ -313,7 +322,7 @@ export default function HistoryScreen() {
         ) : (
           selected && (
             <>
-              <SessionDetails session={selected} />
+              <SessionDetails session={sessionHistory.find((s) => s.id === selected.id) ?? selected} />
               <Link
                 color={c.red}
                 label="Supprimer la séance"

@@ -9,7 +9,9 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.yassine.plusultra.personal",
+      "entitlements": { "com.apple.developer.healthkit": true },
       "infoPlist": {
+        "NSHealthUpdateUsageDescription": "PlusUltra enregistre dans Santé tes entraînements de musculation et leur durée uniquement si tu actives le partage.",
         "NSCameraUsageDescription": "PlusUltra utilise la caméra pour prendre ta photo de profil.",
         "NSPhotoLibraryUsageDescription": "PlusUltra te permet de choisir une photo de profil ou de progression.",
         "ITSAppUsesNonExemptEncryption": false

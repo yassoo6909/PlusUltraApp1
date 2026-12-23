@@ -64,6 +64,13 @@ jobs:
       - name: Installer les pods
         working-directory: ios
         run: pod install
+      - name: Vérifier la configuration HealthKit et le module natif
+        working-directory: ios
+        run: |
+          grep -F 'PlusUltraHealth (' Podfile.lock
+          grep -F 'PlusUltraHealthModule' 'Pods/Target Support Files'/Pods-*/ExpoModulesProvider.swift
+          entitlements=(*/*.entitlements)
+          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.healthkit' "${entitlements[0]}")" = true
       - name: Compiler en Release pour iPhone
         working-directory: ios
         shell: bash
@@ -95,6 +102,7 @@ jobs:
           fi
           app="${apps[0]}"
           plist="$app/Info.plist"
+          test -n "$(plutil -extract NSHealthUpdateUsageDescription raw "$plist")"
           binary=$(plutil -extract CFBundleExecutable raw "$plist")
           identifier=$(plutil -extract CFBundleIdentifier raw "$plist")
           expected=$(node -p "require('./app.json').expo.ios.bundleIdentifier")

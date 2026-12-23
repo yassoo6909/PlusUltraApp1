@@ -2,7 +2,7 @@ import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
 
 type HealthWriter = {
-  authorize(): Promise<boolean>;
+  authorize(): Promise<'authorized' | 'denied' | 'unavailable' | 'signature' | 'error'>;
   save(id: string, startSeconds: number, endSeconds: number): Promise<boolean>;
 };
 

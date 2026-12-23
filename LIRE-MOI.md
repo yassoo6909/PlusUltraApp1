@@ -1,6 +1,12 @@
 # PlusUltra — test personnel sur iPhone
 
-Ce dossier contient le code source et les ressources de la version de test. Il ne contient ni identifiants, ni historique de séances, ni photos personnelles. La version de test est isolée de la version complète par son identifiant iOS. Apple Santé et Apple Watch sont laissés de côté dans cette copie pour simplifier la signature gratuite. Le projet original conserve les deux intégrations.
+Cette version iPhone conserve son identifiant et intègre Apple Santé. Le compagnon Apple Watch reste dans le projet complet.
+
+## Apple Santé
+
+L’IPA du workflow est non signé. Pour utiliser Santé, la signature finale et le profil de provisionnement correspondant à l’App ID doivent autoriser `com.apple.developer.healthkit`. Si l’outil de signature ne le prend pas en charge, activer HealthKit dans Signing & Capabilities sur la cible iPhone dans Xcode, puis utiliser une équipe compatible. Éviter de désinstaller l’app afin de conserver les données locales.
+
+Sur l’iPhone, ouvrir Profil → Apple Santé → Autoriser dans Santé et accepter l’écriture des entraînements. Après la prochaine séance terminée, vérifier le statut dans Historique et l’entraînement dans Santé. Les séances antérieures à l’activation ne sont pas importées. Les poids, photos et notes ne sont pas transmis. PlusUltra ne demande aucune lecture de Santé.
 
 ## Vérification depuis Windows
 
