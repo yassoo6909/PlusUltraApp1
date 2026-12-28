@@ -7,7 +7,8 @@ import { c, s } from '../theme/colors';
 import { Icon, Mark } from '../components/Icon';
 import { Avatar, Button, Link, Round, Row, Section, Sheet } from '../components/UI';
 import { Plate, Moon } from '../components/Plate';
-import { count, dayInfo, load, recent, sameDate, total } from '../metrics';
+import { count, dayInfo, tonnage, recent, sameDate, total } from '../metrics';
+import { routineFor } from '../trainingPlan';
 
 const recoveryURL =
   'https://www.passeportsante.net/fr/Actualites/Dossiers/DossierComplexe.aspx?doc=recuperation-musculaire';
@@ -76,7 +77,7 @@ function Week({ today }: { today: Date }) {
               sub={
                 count(item.totalValidatedSets, 'série') +
                 ' · ' +
-                load(item.totalTonnage, state.preferences.weightUnit)
+                tonnage(item.totalTonnage, state.preferences.weightUnit)
               }
             />
           ))}
@@ -100,13 +101,25 @@ export default function DashboardScreen() {
   const [options, setOptions] = useState(false);
   const today = new Date();
   const program = programs.find((p) => p.id === activeProgramId) ?? programs[0];
-  const index = program?.days[cyclePosition] ? cyclePosition : 0;
+  const ongoing = !!state.workoutStart;
+  const index = ongoing
+    ? Math.max(0, program?.days.findIndex((d) => d.id === state.activeDayId) ?? 0)
+    : program?.days[cyclePosition] ? cyclePosition : 0;
   const day = program?.days[index];
+  const { phase, currentExercise, activeExerciseIndex, workoutExercises } = state;
+  const step = phase === 'warmup' ? day?.warmup?.name
+    : typeof phase === 'number' && day ? routineFor(day, state.variant).finish?.[phase]?.name
+    : currentExercise.name;
+  const progress = phase === 'sets'
+    ? 'Exercice ' + (activeExerciseIndex + 1) + '/' + workoutExercises.length + ' · ' +
+      currentExercise.sets.filter((set) => set.validated).length + '/' + currentExercise.sets.length + ' séries'
+    : day?.label;
   const rest = day?.isRestDay;
   const logged = state.restLog.some((r) => sameDate(r.date, today));
   const week = recent(sessionHistory, 7);
   const go = (payload: string) => dispatch({ type: 'NAVIGATE', payload });
   const start = () => {
+    if (ongoing) return go('workout');
     if (!day || !program || (!rest && !day.exercises.length)) return go('programs');
     if (rest) return setOptions(true);
     dispatch({ type: 'PREPARE', payload: { programId: program.id, dayId: day.id } });
@@ -165,36 +178,37 @@ export default function DashboardScreen() {
         </View>
         <View style={{ gap: 5, maxWidth: '53%' }}>
           <Text style={[s.label, { color: c.ink, fontSize: narrow ? 11 : 12 }]}>
-            {rest ? 'Récupération' : 'Séance du jour'}
+            {ongoing ? 'Séance en cours' : rest ? 'Récupération' : 'Séance du jour'}
           </Text>
           <Text
-            numberOfLines={2}
+            numberOfLines={ongoing ? 3 : 2}
             style={[
               styles.session,
               (narrow || title.length > 7) && { fontSize: 31, letterSpacing: -1, lineHeight: 34 },
               title.length > 11 && { fontSize: narrow ? 22 : 26, lineHeight: narrow ? 25 : 29 },
+              ongoing && { fontSize: narrow ? 21 : 24, lineHeight: narrow ? 24 : 27, letterSpacing: -0.7 },
             ]}
           >
-            {rest ? 'Repos' : title}
+            {ongoing ? step || title : rest ? 'Repos' : title}
           </Text>
-          {detail.length > 0 && !rest && (
+          {detail.length > 0 && !rest && !ongoing && (
             <Text numberOfLines={1} style={{ color: c.ink, fontSize: 16, fontWeight: '600' }}>
               {detail.join(' · ')}
             </Text>
           )}
           <Text style={{ color: c.ink, fontSize: narrow ? 12 : 14, fontWeight: '500' }}>
-            {rest ? 'Repos prévu au cycle' : day ? dayInfo(day) : 'Choisis ton programme'}
+            {ongoing ? progress : rest ? 'Repos prévu au cycle' : day ? dayInfo(day) : 'Choisis ton programme'}
           </Text>
         </View>
         <View style={[s.row, { flexWrap: 'wrap', gap: 8 }]}>
           <Button
-            label={rest ? 'Valider le repos' : day ? 'Démarrer' : 'Programmes'}
+            label={ongoing ? 'Reprendre' : rest ? 'Valider le repos' : day ? 'Démarrer' : 'Programmes'}
             variant="dark"
             icon={rest ? 'check' : 'play'}
             onPress={start}
             style={{ minHeight: 46, paddingHorizontal: narrow ? 14 : 18 }}
           />
-          {!rest && !!day && (
+          {!ongoing && !rest && !!day && (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Options de la séance"
@@ -214,7 +228,7 @@ export default function DashboardScreen() {
       )}
       {program && (
         <View style={{ gap: 6 }}>
-          {!short && <Section right={<Link label="Modifier" onPress={edit} />}>Mon cycle</Section>}
+          {!short && <Section right={!ongoing && <Link label="Modifier" onPress={edit} />}>Mon cycle</Section>}
           <View style={[s.card, short && { padding: 14, gap: 9 }]}>
             <View style={s.row}>
               <Pressable
@@ -233,7 +247,7 @@ export default function DashboardScreen() {
                 </View>
                 {!short && <Icon name="right" color={c.dim} size={16} />}
               </Pressable>
-              {short && (
+              {short && !ongoing && (
                 <Round icon="edit" label="Modifier mon cycle" background={c.raised} onPress={edit} />
               )}
             </View>
@@ -292,13 +306,13 @@ export default function DashboardScreen() {
               <View style={{ width: 1, height: 40, backgroundColor: c.line }} />
               <View style={{ flex: 1.55, paddingLeft: 8 }}>
                 <Text style={s.muted}>Tonnage</Text>
-                <Text style={s.number}>{load(total(week), preferences.weightUnit)}</Text>
+                <Text style={s.number}>{tonnage(total(week), preferences.weightUnit)}</Text>
               </View>
             </View>
             <Text style={s.muted}>Dernière séance · {sessionHistory[0].dayLabel}</Text>
           </Pressable>
         </View>
-      ) : !rest && !logged ? (
+      ) : !ongoing && !rest && !logged ? (
         <View style={{ alignItems: 'center' }}>
           <Link
             icon="moon"

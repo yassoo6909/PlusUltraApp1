@@ -20,7 +20,6 @@ export const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   spread: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 26, gap: 18 },
-  detailFooter: { paddingRight: 80 },
   footer: { paddingHorizontal: 20, paddingBottom: 12, paddingTop: 10, gap: 8, backgroundColor: c.bg },
   card: { backgroundColor: c.surface, borderRadius: 23, padding: 18, gap: 12 },
   list: { backgroundColor: c.surface, borderRadius: 22, paddingHorizontal: 16 },

@@ -4,7 +4,9 @@ Cette version iPhone conserve son identifiant et intègre Apple Santé. Le compa
 
 ## Apple Santé
 
-L’IPA du workflow est non signé. Pour utiliser Santé, la signature finale et le profil de provisionnement correspondant à l’App ID doivent autoriser `com.apple.developer.healthkit`. Si l’outil de signature ne le prend pas en charge, activer HealthKit dans Signing & Capabilities sur la cible iPhone dans Xcode, puis utiliser une équipe compatible. Éviter de désinstaller l’app afin de conserver les données locales.
+Pour iLoader, télécharger **Artifacts → PlusUltra-HealthKit** et extraire `PlusUltra-HealthKit.ipa`. Le workflow inscrit la demande `com.apple.developer.healthkit` dans une signature locale sans identité et vérifie sa présence. Cela permet aux [outils qui lisent les droits du binaire](https://docs.rs/crate/isideload/1.0.2/source/src/sideload/sideloader.rs) de les demander lors de la signature. L’artefact `PlusUltra-unsigned` reste disponible pour les outils qui configurent séparément les droits.
+
+Les deux paquets nécessitent une signature Apple pour l’installation. Utiliser le même compte, la même équipe et le même identifiant d’application pour mettre à jour l’app existante. Ne pas désinstaller l’app, ses données sont locales. Si l’iPhone signale encore un problème de signature, vérifier que le [profil et la signature finale](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles) autorisent tous deux HealthKit. Sur Mac, activer HealthKit dans **Signing & Capabilities** sur la cible iPhone avec la signature automatique. Le [tableau Apple](https://developer.apple.com/help/account/reference/supported-capabilities-ios/) inclut HealthKit pour le développement personnel gratuit.
 
 Sur l’iPhone, ouvrir Profil → Apple Santé → Autoriser dans Santé et accepter l’écriture des entraînements. Après la prochaine séance terminée, vérifier le statut dans Historique et l’entraînement dans Santé. Les séances antérieures à l’activation ne sont pas importées. Les poids, photos et notes ne sont pas transmis. PlusUltra ne demande aucune lecture de Santé.
 

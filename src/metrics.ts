@@ -6,6 +6,13 @@ export const pretty = (n: number) => n.toLocaleString('fr-FR', { maximumFraction
 export const count = (n: number, noun: string) => n + ' ' + noun + (n > 1 ? 's' : '');
 export const weight = (kg: number, unit: WeightUnit) => (unit === 'kg' ? kg : kg * 2.20462262);
 export const load = (kg: number, unit: WeightUnit) => pretty(weight(kg, unit)) + ' ' + unit;
+export function tonnage(kg: number, unit: WeightUnit) {
+  if (unit === 'lb') return load(kg, unit);
+  if (kg > 0 && kg < 1) return '< 0,001 T';
+  return (kg / 1000).toLocaleString('fr-FR', {
+    maximumFractionDigits: kg < 1000 ? 3 : kg < 10000 ? 2 : 1,
+  }) + ' T';
+}
 // Values remain in kg in programs and history, including when display units change.
 export const displayWeight = (value: string, unit: WeightUnit) =>
   !value || unit === 'kg'

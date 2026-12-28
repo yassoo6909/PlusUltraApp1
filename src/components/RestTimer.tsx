@@ -65,7 +65,7 @@ export default function RestTimer({
       <Button
         label="Passer le repos"
         onPress={onFinish}
-        style={{ backgroundColor: c.cool, minHeight: 44, marginRight: 55 }}
+        style={{ backgroundColor: c.cool, minHeight: 44 }}
       />
     </View>
   );

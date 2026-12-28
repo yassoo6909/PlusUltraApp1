@@ -419,7 +419,7 @@ export default function ProgramBuilderScreen() {
           onAdd={(items) => addExercises(items.map((m) => asExercise(m, 3)))}
         />
       )}
-      <View style={[s.footer, s.detailFooter]}>
+      <View style={s.footer}>
         <Button icon="check" label="Enregistrer le programme" onPress={handleSave} />
       </View>
     </>

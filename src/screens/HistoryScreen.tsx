@@ -10,7 +10,7 @@ import {
   count,
   dateLabel,
   displayWeight,
-  load,
+  tonnage,
   pretty,
   recent,
   rpeTrend,
@@ -45,7 +45,7 @@ function SessionDetails({ session }: { session: WorkoutSession }) {
             <Text style={[s.section, { color: i === 0 ? c.accent : c.text }]}>
               {
                 [
-                  load(session.totalTonnage, unit),
+                  tonnage(session.totalTonnage, unit),
                   session.totalValidatedSets,
                   session.averageRpe === null ? '—' : pretty(session.averageRpe),
                 ][i]
@@ -70,7 +70,7 @@ function SessionDetails({ session }: { session: WorkoutSession }) {
             <Text style={[s.heading, s.fill]}>{ex.name || 'Exercice ' + (i + 1)}</Text>
           </View>
           <Text style={s.muted}>
-            {count(ex.validatedSets, 'série')} · {load(ex.tonnage, unit)}
+            {count(ex.validatedSets, 'série')} · {tonnage(ex.tonnage, unit)}
             {ex.averageRpe !== null ? ' · RPE ' + pretty(ex.averageRpe) : ''}
           </Text>
           {ex.sets?.map((set, j) => (
@@ -137,7 +137,7 @@ export function SummaryScreen() {
           />
         )}
       </ScrollView>
-      <View style={[s.footer, s.detailFooter]}>
+      <View style={s.footer}>
         <Button
           label="Retour à l’accueil"
           onPress={() => dispatch({ type: 'NAVIGATE', payload: 'dashboard' })}
@@ -183,7 +183,7 @@ function Progress() {
           ))}
         </View>
       </View>
-      <Text style={[s.title, { color: c.accent }]}>{load(total(sessions), preferences.weightUnit)}</Text>
+      <Text style={[s.title, { color: c.accent }]}>{tonnage(total(sessions), preferences.weightUnit)}</Text>
       <View style={[s.row, { gap: period === 7 ? 10 : 4, alignItems: 'flex-end' }]}>
         {daily.map(({ date, value }, i) => (
           <View
@@ -191,7 +191,7 @@ function Progress() {
             style={{ flex: 1, gap: 7, alignItems: 'center' }}
             accessible
             accessibilityLabel={
-              date.toLocaleDateString('fr-FR') + ', ' + load(value, preferences.weightUnit)
+              date.toLocaleDateString('fr-FR') + ', ' + tonnage(value, preferences.weightUnit)
             }
           >
             <View
@@ -270,7 +270,7 @@ export default function HistoryScreen() {
                       title={item.dayLabel}
                       sub={dateLabel(item.date) + ' · ' + count(item.totalValidatedSets, 'série')}
                       tail={
-                        <Text style={s.action}>{load(item.totalTonnage, preferences.weightUnit)}</Text>
+                        <Text style={s.action}>{tonnage(item.totalTonnage, preferences.weightUnit)}</Text>
                       }
                       onPress={() => select(item)}
                     />
@@ -288,7 +288,7 @@ export default function HistoryScreen() {
             </View>
             <Text style={s.muted}>
               {count(sessionHistory.length, 'séance')} ·{' '}
-              {load(total(sessionHistory), preferences.weightUnit)} cumulés
+              Tonnage cumulé · {tonnage(total(sessionHistory), preferences.weightUnit)}
             </Text>
           </>
         )}

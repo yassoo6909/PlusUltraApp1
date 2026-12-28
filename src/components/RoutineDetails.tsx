@@ -22,10 +22,12 @@ export function RoutineDetails({
   plan,
   warmup,
   guidance,
+  offset = 0,
 }: {
   plan: Routine;
   warmup?: TimedBlock;
   guidance?: string;
+  offset?: number;
 }) {
   return (
     <>
@@ -39,8 +41,8 @@ export function RoutineDetails({
             <ExerciseArt name={ex.name} group={ex.muscleGroup} size={58} />
             <View style={[s.fill, { gap: 3 }]}>
               <Text style={[s.body, { fontWeight: '600' }]}>
-                <Text style={s.action}>{String(i + 1).padStart(2, '0')} · </Text>
-                {ex.name || 'Exercice ' + (i + 1)}
+                <Text style={s.action}>{String(offset + i + 1).padStart(2, '0')} · </Text>
+                {ex.name || 'Exercice ' + (offset + i + 1)}
               </Text>
               <Text style={s.muted}>
                 {target(ex)}

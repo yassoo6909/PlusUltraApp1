@@ -129,3 +129,38 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+
+      - name: Conserver la demande HealthKit pour la signature externe
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apps=("$RUNNER_TEMP"/DerivedData/Build/Products/Release-iphoneos/*.app)
+          entitlements=(ios/*/*.entitlements)
+          [[ ${#apps[@]} -eq 1 && ${#entitlements[@]} -eq 1 ]]
+          staging=$(mktemp -d "$RUNNER_TEMP/healthkit.XXXXXX")
+          mkdir "$staging/Payload"
+          app="$staging/Payload/${apps[0]##*/}"
+          ditto "${apps[0]}" "$app"
+
+          # iLoader lit les capacités demandées dans le binaire avant de créer
+          # le profil. Cette signature locale sans identité ne permet pas l’installation.
+          for lib in "$app"/Frameworks/*.{framework,dylib}; do
+            codesign --force --sign - --timestamp=none "$lib"
+          done
+          codesign --force --sign - --timestamp=none --entitlements "${entitlements[0]}" "$app"
+          codesign --display --entitlements - --xml "$app" > "$staging/requested.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.healthkit' "$staging/requested.plist")" = true
+          cd "$staging"
+          ipa="$RUNNER_TEMP/PlusUltra-HealthKit.ipa"
+          /usr/bin/zip -qry "$ipa" Payload
+          unzip -tq "$ipa"
+
+      - name: Fournir l’IPA à signer avec HealthKit
+        uses: actions/upload-artifact@v7
+        with:
+          name: PlusUltra-HealthKit
+          path: ${{ runner.temp }}/PlusUltra-HealthKit.ipa
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

@@ -9,7 +9,7 @@ import { appleHealth } from '../appleHealth';
 import { makeExcel } from '../performanceExcel';
 import { exportFile } from '../exportFile';
 import { StrengthLevel } from '../components/StrengthLevel';
-import { load, count } from '../metrics';
+import { tonnage, count } from '../metrics';
 import { Alert } from '../Alert';
 import * as ImagePicker from 'expo-image-picker';
 import { c, s } from '../theme/colors';
@@ -57,7 +57,7 @@ export default function ProfileScreen() {
         setHealthMessage({
           unavailable: 'Santé est indisponible sur cet appareil.',
           denied: 'Accès refusé. Dans Santé, ouvre ton profil, puis Apps et services → PlusUltra. Active l’écriture des entraînements.',
-          signature: 'La signature de cette installation ne permet pas HealthKit. Vérifie le profil de provisionnement et la signature finale de l’app.',
+          signature: 'La signature de cette version ne contient pas le droit HealthKit requis. Mets PlusUltra à jour avec un profil et une signature qui autorisent HealthKit. Garde l’app installée pour préserver tes séances. Modifier les réglages de Santé ne suffit pas.',
           error: 'Impossible de demander l’accès. Déverrouille ton iPhone et réessaie. Si aucune demande ne s’affiche, vérifie que la signature autorise HealthKit.',
         }[result]);
         return;
@@ -196,7 +196,7 @@ export default function ProfileScreen() {
         <View style={s.card}>
           <Text style={s.label}>Tonnage cumulé</Text>
           <Text style={[s.title, { color: c.accent }]}>
-            {load(globalStats.totalTonnage, preferences.weightUnit)}
+            {tonnage(globalStats.totalTonnage, preferences.weightUnit)}
           </Text>
           <Text style={s.body}>
             {count(globalStats.totalSessions, 'séance')} · {count(globalStats.totalSets, 'série')}
@@ -330,6 +330,7 @@ export default function ProfileScreen() {
             <Text style={s.body}>
               Ton historique, tes programmes, tes préférences, tes mesures, tes photos de progression et
               ton journal des gênes seront définitivement supprimés. Ton profil sera conservé.
+              {state.workoutStart ? ' La séance en cours sera également supprimée.' : ''}
             </Text>
             <Button
               label="Réinitialiser"

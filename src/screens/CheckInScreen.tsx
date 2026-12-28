@@ -198,7 +198,7 @@ export default function CheckInScreen() {
         />
         <Button label="Annuler" variant="secondary" onPress={() => confirmSkip(false)} />
       </Sheet>
-      <View style={[s.footer, s.detailFooter]}>
+      <View style={s.footer}>
         <Button
           label="Lancer la séance"
           icon="play"

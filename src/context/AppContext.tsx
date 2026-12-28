@@ -72,6 +72,8 @@ export type CompletedExercise = {
 };
 
 export type BlockResult = { name: string; seconds?: number };
+type Phase = 'warmup' | 'sets' | number;
+export type BlockTimer = { minutes: number; paused: number; start?: number };
 export type WorkoutSession = {
   startedAt?: string;
   healthStatus?: 'pending' | 'failed' | 'saved';
@@ -128,6 +130,18 @@ type PersistedState = Pick<
   | 'activeProgramId'
   | 'activeDayId'
   | 'activeExerciseIndex'
+  | 'workoutStart'
+  | 'workoutExercises'
+  | 'sessionExerciseLog'
+  | 'currentExercise'
+  | 'phase'
+  | 'blocks'
+  | 'timer'
+  | 'variant'
+  | 'painArea'
+  | 'restStarted'
+  | 'resting'
+  | 'restDuration'
   | 'cyclePosition'
   | 'energyLevel'
   | 'sessionHistory'
@@ -145,6 +159,9 @@ type AppState = {
   painArea: string | null;
   pendingDay?: { programId: string; dayId: string; from: string };
   workoutStart?: string;
+  phase: Phase;
+  blocks: BlockResult[];
+  timer?: BlockTimer;
   restStarted?: number;
   resting: boolean;
   restDuration: number;
@@ -185,6 +202,8 @@ type Action =
   | { type: 'VALIDATE_SET'; payload: number }
   | { type: 'ADD_SET' }
   | { type: 'END_REST' }
+  | { type: 'SET_TIMER'; timer: BlockTimer }
+  | { type: 'SET_PHASE'; phase: Phase; blocks: BlockResult[] }
   | { type: 'DISMISS_STRETCH_REMINDER' }
   | { type: 'END_WORKOUT'; blocks?: BlockResult[] }
   | { type: 'SAVE_PROGRAM'; payload: Program }
@@ -303,6 +322,8 @@ const initialState: AppState = {
   cutInstalled: true,
   variant: 'gym',
   screen: 'dashboard',
+  phase: 'sets',
+  blocks: [],
   painArea: null,
   resting: false,
   restDuration: 90,
@@ -355,7 +376,7 @@ function reducer(state: AppState, action: Action): AppState {
             : initialState.healthSync,
         cutInstalled: true,
         isHydrated: true,
-        restDuration: action.payload.preferences?.defaultRestSeconds ?? state.restDuration,
+        restDuration: action.payload.restDuration ?? action.payload.preferences?.defaultRestSeconds ?? state.restDuration,
         preferences: { ...state.preferences, ...action.payload.preferences },
       };
 
@@ -425,12 +446,35 @@ function reducer(state: AppState, action: Action): AppState {
     }
 
     case 'END_REST':
-      return { ...state, resting: false };
+      return { ...state, resting: false, restStarted: undefined };
+
+    case 'SET_TIMER':
+      return { ...state, timer: action.timer };
+
+    case 'SET_PHASE':
+      return { ...state, phase: action.phase, blocks: action.blocks, timer: undefined };
 
     case 'DISMISS_STRETCH_REMINDER':
       return { ...state, showStretchReminder: false };
 
     case 'END_WORKOUT': {
+      if (!state.workoutStart) return state;
+      const cleared: AppState = {
+        ...state,
+        workoutStart: undefined,
+        workoutExercises: [],
+        sessionExerciseLog: [],
+        currentExercise: initialState.currentExercise,
+        activeExerciseIndex: 0,
+        phase: 'sets',
+        timer: undefined,
+        blocks: [],
+        variant: 'gym',
+        painArea: null,
+        resting: false,
+        restStarted: undefined,
+        showStretchReminder: false,
+      };
       const currentSummary = summarizeExercise(state.currentExercise);
       const fullLog =
         currentSummary.validatedSets > 0
@@ -438,14 +482,7 @@ function reducer(state: AppState, action: Action): AppState {
           : state.sessionExerciseLog;
 
       if (fullLog.length === 0) {
-        return {
-          ...state,
-          screen: 'dashboard',
-          workoutExercises: [],
-          resting: false,
-          showStretchReminder: false,
-          sessionExerciseLog: [],
-        };
+        return { ...cleared, screen: 'dashboard' };
       }
 
       const activeProgram = state.programs.find((p) => p.id === state.activeProgramId);
@@ -468,7 +505,7 @@ function reducer(state: AppState, action: Action): AppState {
         dayLabel:
           (activeDay?.label ?? 'Séance libre') +
           (state.variant === 'home' ? ' · Maison' : state.variant === 'pullups' ? ' · Tractions' : ''),
-        blocks: action.blocks,
+        blocks: action.blocks ?? state.blocks,
         exercises: fullLog,
         totalTonnage,
         totalValidatedSets,
@@ -480,18 +517,15 @@ function reducer(state: AppState, action: Action): AppState {
       const nextCyclePosition = ((index < 0 ? state.cyclePosition : index) + 1) % dayCount;
 
       return {
-        ...state,
+        ...cleared,
         screen: 'summary',
-        workoutExercises: [],
-        resting: false,
-        showStretchReminder: false,
         sessionHistory: [session, ...state.sessionHistory],
-        sessionExerciseLog: [],
         cyclePosition: nextCyclePosition,
       };
     }
 
     case 'SAVE_PROGRAM': {
+      if (state.workoutStart && action.payload.id === state.activeProgramId) return state;
       const exists = state.programs.some((program) => program.id === action.payload.id);
       const programs = exists
         ? state.programs.map((program) => (program.id === action.payload.id ? action.payload : program))
@@ -510,6 +544,7 @@ function reducer(state: AppState, action: Action): AppState {
     }
 
     case 'DELETE_PROGRAM': {
+      if (state.workoutStart && action.payload === state.activeProgramId) return state;
       const programs = state.programs.filter((program) => program.id !== action.payload);
       const wasActive = state.activeProgramId === action.payload;
       const nextActiveProgram = wasActive ? programs[0] : undefined;
@@ -525,6 +560,7 @@ function reducer(state: AppState, action: Action): AppState {
     }
 
     case 'SET_ACTIVE_PROGRAM':
+      if (state.workoutStart) return state;
       return { ...state, activeProgramId: action.payload, cyclePosition: 0 };
 
     case 'START_EDIT_PROGRAM':
@@ -534,6 +570,7 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, editingProgramId: null };
 
     case 'PREPARE':
+      if (state.workoutStart) return { ...state, screen: 'workout' };
       return {
         ...state,
         screen: 'checkin',
@@ -542,6 +579,7 @@ function reducer(state: AppState, action: Action): AppState {
       };
 
     case 'LOAD_WORKOUT_DAY': {
+      if (state.workoutStart) return { ...state, screen: 'workout' };
       const { programId, dayId, exerciseIndex = 0, variant = 'gym' } = action.payload;
       const program = state.programs.find((item) => item.id === programId);
       const day = program?.days.find((item) => item.id === dayId);
@@ -557,6 +595,10 @@ function reducer(state: AppState, action: Action): AppState {
         workoutExercises,
         screen: 'workout',
         workoutStart: new Date().toISOString(),
+        phase: day.warmup ? 'warmup' : 'sets',
+        blocks: [],
+        timer: undefined,
+        restStarted: undefined,
         pendingDay: undefined,
         resting: false,
         activeProgramId: programId,
@@ -641,7 +683,7 @@ function reducer(state: AppState, action: Action): AppState {
       return {
         ...state,
         preferences: nextPreferences,
-        restDuration: action.payload.defaultRestSeconds ?? state.restDuration,
+        restDuration: state.resting ? state.restDuration : nextPreferences.defaultRestSeconds,
       };
     }
 
@@ -737,6 +779,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       activeProgramId: state.activeProgramId,
       activeDayId: state.activeDayId,
       activeExerciseIndex: state.activeExerciseIndex,
+      workoutStart: state.workoutStart,
+      workoutExercises: state.workoutExercises,
+      sessionExerciseLog: state.sessionExerciseLog,
+      currentExercise: state.currentExercise,
+      phase: state.phase,
+      blocks: state.blocks,
+      timer: state.timer,
+      variant: state.variant,
+      painArea: state.painArea,
+      resting: state.resting,
+      restStarted: state.restStarted,
+      restDuration: state.restDuration,
       cyclePosition: state.cyclePosition,
       energyLevel: state.energyLevel,
       sessionHistory: state.sessionHistory,
@@ -761,6 +815,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     state.activeProgramId,
     state.activeDayId,
     state.activeExerciseIndex,
+    state.workoutStart,
+    state.workoutExercises,
+    state.sessionExerciseLog,
+    state.currentExercise,
+    state.phase,
+    state.blocks,
+    state.timer,
+    state.variant,
+    state.painArea,
+    state.resting,
+    state.restStarted,
+    state.restDuration,
     state.cyclePosition,
     state.energyLevel,
     state.sessionHistory,

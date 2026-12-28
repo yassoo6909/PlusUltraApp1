@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Program, useAppContext } from '../context/AppContext';
+import { Program, ProgramDay, useAppContext } from '../context/AppContext';
+import { RoutineDetails } from '../components/RoutineDetails';
 import { c, s } from '../theme/colors';
 import { Button, Link, Round, Sheet, Title } from '../components/UI';
 import { Icon } from '../components/Icon';
@@ -10,6 +11,9 @@ export default function ProgramsScreen() {
   const { state, dispatch } = useAppContext();
   const [selected, select] = useState<Program>();
   const [removing, remove] = useState(false);
+  const [preview, showPreview] = useState<ProgramDay>();
+  const ongoing = !!state.workoutStart;
+  const resume = () => dispatch({ type: 'NAVIGATE', payload: 'workout' });
   const close = () => {
     select(undefined);
     remove(false);
@@ -29,6 +33,7 @@ export default function ProgramsScreen() {
         <Title>Programmes</Title>
         {programs.map((program) => {
           const active = program.id === state.activeProgramId;
+          const locked = active && ongoing;
           return (
             <View style={s.card} key={program.id}>
               <View style={s.spread}>
@@ -39,16 +44,16 @@ export default function ProgramsScreen() {
                   </Text>
                   <Text style={s.section}>{program.name}</Text>
                 </View>
-                <Round
+                {!locked && <Round
                   icon="more"
                   background={c.raised}
                   label={'Options de ' + program.name}
                   onPress={() => select(program)}
-                />
+                />}
               </View>
               {!!program.guidance && <Text style={s.muted}>{program.guidance}</Text>}
               {program.days.map((day, i) => {
-                const current = active && i === state.cyclePosition;
+                const current = active && (ongoing ? day.id === state.activeDayId : i === state.cyclePosition);
                 const tint = day.isRestDay ? c.cool : current ? c.accent : c.text;
                 return (
                   <View key={day.id}>
@@ -56,9 +61,10 @@ export default function ProgramsScreen() {
                     <Pressable
                       disabled={day.isRestDay}
                       accessibilityRole={day.isRestDay ? undefined : 'button'}
-                      onPress={() =>
-                        dispatch({ type: 'PREPARE', payload: { programId: program.id, dayId: day.id } })
-                      }
+                      onPress={() => {
+                        if (ongoing) return current ? resume() : showPreview(day);
+                        dispatch({ type: 'PREPARE', payload: { programId: program.id, dayId: day.id } });
+                      }}
                       style={({ pressed }) => [
                         s.row,
                         { paddingVertical: 16, opacity: pressed ? 0.6 : 1 },
@@ -91,15 +97,17 @@ export default function ProgramsScreen() {
                           {day.home ? ' · Maison possible' : ''}
                         </Text>
                       </View>
-                      {!day.isRestDay && <Icon name="play" size={18} color={tint} />}
+                      {!day.isRestDay && <Icon name={ongoing && !current ? 'right' : 'play'} size={18} color={tint} />}
                     </Pressable>
                   </View>
                 );
               })}
               <View style={s.divider} />
               <View style={s.spread}>
-                <Link label="Modifier" onPress={() => edit(program)} icon="edit" />
-                {!active && (
+                {locked
+                  ? <Link label="Reprendre la séance" onPress={resume} icon="play" />
+                  : <Link label="Modifier" onPress={() => edit(program)} icon="edit" />}
+                {!active && !ongoing && (
                   <Link
                     label="Activer"
                     icon="check"
@@ -114,6 +122,13 @@ export default function ProgramsScreen() {
       <View style={s.footer}>
         <Button icon="plus" label="Créer un programme" onPress={() => edit()} />
       </View>
+      {preview && (
+        <Sheet visible title={preview.label} close={() => showPreview(undefined)}>
+          <Text style={s.muted}>Termine ta séance en cours avant d’en démarrer une autre.</Text>
+          <RoutineDetails plan={preview} warmup={preview.warmup} />
+          <Button label="Reprendre la séance en cours" onPress={resume} />
+        </Sheet>
+      )}
       <Sheet
         visible={!!selected}
         title={removing ? 'Supprimer ce programme ?' : (selected?.name ?? '')}

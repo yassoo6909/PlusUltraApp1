@@ -63,8 +63,7 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     borderRadius: 36,
-    marginLeft: 10,
-    marginRight: 76,
+    marginHorizontal: 10,
     marginBottom: 10,
     marginTop: 5,
     backgroundColor: '#1D1D20',

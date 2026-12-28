@@ -8,6 +8,7 @@ import { ExercisePicker } from '../components/ExercisePicker';
 import { asExercise } from '../exerciseLibrary';
 import { comparisonHint } from '../strengthReport';
 import { TimedStep } from '../components/TimedStep';
+import { RoutineDetails } from '../components/RoutineDetails';
 import { routineFor, restLabel, target } from '../trainingPlan';
 import { BlockResult, useAppContext } from '../context/AppContext';
 import { c, s } from '../theme/colors';
@@ -37,15 +38,21 @@ export default function WorkoutScreen() {
   const next = state.workoutExercises[index + 1];
   const [picking, setPicking] = useState<false | 'add' | 'replace'>(false);
   const hint = comparisonHint(exercise.name);
-  const [results, record] = useState<BlockResult[]>([]);
-  const [phase, setPhase] = useState<'warmup' | 'sets' | number>(day?.warmup ? 'warmup' : 'sets');
+  const [preview, showPreview] = useState(false);
+  const { phase, blocks: results, workoutExercises } = state;
+  const offset = typeof phase === 'number' ? workoutExercises.length : index + (phase === 'sets' ? 1 : 0);
+  const upcoming = {
+    exercises: workoutExercises.slice(offset),
+    finish: plan?.finish?.slice(typeof phase === 'number' ? phase + 1 : 0),
+  };
+  const hasUpcoming = !!(upcoming.exercises.length || upcoming.finish?.length);
   const block =
     phase === 'warmup' ? day?.warmup : typeof phase === 'number' ? plan?.finish?.[phase] : undefined;
   function advanceBlock(done?: BlockResult) {
     const blocks = done ? [...results, done] : results;
-    record(blocks);
-    if (phase === 'warmup') setPhase('sets');
-    else if (typeof phase === 'number' && plan?.finish?.[phase + 1]) setPhase(phase + 1);
+    if (phase === 'warmup') dispatch({ type: 'SET_PHASE', phase: 'sets', blocks });
+    else if (typeof phase === 'number' && plan?.finish?.[phase + 1])
+      dispatch({ type: 'SET_PHASE', phase: phase + 1, blocks });
     else dispatch({ type: 'END_WORKOUT', blocks });
   }
   const pending = exercise.sets.find((set) => !set.validated);
@@ -68,11 +75,19 @@ export default function WorkoutScreen() {
     dispatch({ type: 'VALIDATE_SET', payload: id });
   }
   useWorkoutWatch(phase === 'sets' && !exit && !picking, validate);
-  const end = () => dispatch({ type: 'END_WORKOUT', blocks: results });
+  const end = () => dispatch({ type: 'END_WORKOUT' });
   const more = () => dispatch({ type: 'ADD_SET' });
   const previous = pending?.previous.split(' × ');
   return (
     <>
+      <View style={[s.spread, { paddingHorizontal: 16, paddingTop: 4 }]}>
+        <Link label="Accueil" icon="home" color={c.text}
+          onPress={() => dispatch({ type: 'NAVIGATE', payload: 'dashboard' })} />
+        {hasUpcoming && (
+          <Link label="À suivre" icon="stack" color={c.cool} onPress={() => showPreview(true)} />
+        )}
+        <Link label="Terminer" onPress={() => setExit(true)} />
+      </View>
       {block ? (
         <TimedStep
           block={block}
@@ -85,7 +100,6 @@ export default function WorkoutScreen() {
                 : undefined
           }
           guidance={phase === 'warmup' ? program?.guidance : undefined}
-          onExit={() => setExit(true)}
           onNext={advanceBlock}
         />
       ) : (
@@ -96,11 +110,8 @@ export default function WorkoutScreen() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={s.content}
           >
-            <View style={s.spread}>
-              <Text style={[s.body, { flex: 1 }]}>{day?.label}</Text>
-              <Link label="Terminer" onPress={() => setExit(true)} />
-            </View>
             <View style={{ gap: 10 }}>
+              <Text style={s.body}>{day?.label}</Text>
               <Text style={[s.label, { color: c.accent }]}>
                 Exercice {index + 1} sur {state.workoutExercises.length}
               </Text>
@@ -182,7 +193,7 @@ export default function WorkoutScreen() {
                 Précédemment · {displayWeight(previous[0], unit) || '0'} {unit} × {previous[1]}
               </Text>
             )}
-            {next && <Text style={s.muted}>Ensuite · {next.name}</Text>}
+            {next && <Link label={'Ensuite · ' + next.name} color={c.cool} onPress={() => showPreview(true)} />}
             <Button
               icon="stack"
               label="Ajouter des exercices"
@@ -190,7 +201,7 @@ export default function WorkoutScreen() {
               onPress={() => setPicking('add')}
             />
           </ScrollView>
-          <View style={[s.footer, !resting && s.detailFooter]}>
+          <View style={s.footer}>
             {!!error && (
               <Text accessibilityRole="alert" style={[s.muted, { color: c.red }]}>
                 {error}
@@ -222,13 +233,20 @@ export default function WorkoutScreen() {
               <Button
                 icon="arrow"
                 label={'Continuer · ' + plan.finish[0].name}
-                onPress={() => setPhase(0)}
+                onPress={() => dispatch({ type: 'SET_PHASE', phase: 0, blocks: results })}
               />
             ) : (
               <Button label="Terminer la séance" icon="check" onPress={end} />
             )}
           </View>
         </>
+      )}
+      {preview && (
+        <Sheet visible title="À suivre" close={() => showPreview(false)}
+          footer={<Button label="Retour à la séance" onPress={() => showPreview(false)} />}>
+          <Text style={s.muted}>En cours · {block?.name ?? exercise.name}</Text>
+          <RoutineDetails plan={upcoming} offset={offset} />
+        </Sheet>
       )}
       {picking && (
         <ExercisePicker

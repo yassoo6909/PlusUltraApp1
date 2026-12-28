@@ -1,24 +1,24 @@
 import { ExerciseArt } from './ExerciseArt';
 import React, { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import type { BlockResult } from '../context/AppContext';
+import { useAppContext, type BlockResult } from '../context/AppContext';
 import { durationLabel, TimedBlock } from '../trainingPlan';
 import { c, s } from '../theme/colors';
-import { Button, Link, Round } from './UI';
+import { Button, Round } from './UI';
 import { Icon } from './Icon';
 
 type Props = {
   block: TimedBlock;
   remaining?: string;
   guidance?: string;
-  onExit: () => void;
   onNext: (result?: BlockResult) => void;
 };
 
-export function TimedStep({ block, remaining, guidance, onExit, onNext }: Props) {
-  const [minutes, setMinutes] = useState(block.minutes ?? 0);
-  const [start, run] = useState<number>();
-  const [paused, saveElapsed] = useState(0);
+export function TimedStep({ block, remaining, guidance, onNext }: Props) {
+  const { state, dispatch } = useAppContext();
+  const { minutes, start, paused } = state.timer ?? { minutes: block.minutes ?? 0, paused: 0 };
+  const setMinutes = (value: number) =>
+    dispatch({ type: 'SET_TIMER', timer: { minutes: value, paused } });
   const [now, tick] = useState(Date.now);
   const elapsed = paused + (start === undefined ? 0 : Math.max(0, now - start));
   const seconds = Math.floor(elapsed / 1000);
@@ -34,20 +34,20 @@ export function TimedStep({ block, remaining, guidance, onExit, onNext }: Props)
   function toggle() {
     const time = Date.now();
     tick(time);
-    if (start === undefined) run(time);
-    else {
-      saveElapsed(paused + time - start);
-      run(undefined);
-    }
+    dispatch({
+      type: 'SET_TIMER',
+      timer: start === undefined
+        ? { minutes, paused, start: time }
+        : { minutes, paused: paused + Math.max(0, time - start) },
+    });
   }
 
   return (
     <>
       <ScrollView contentContainerStyle={s.content}>
-        <View style={s.spread}>
-          <Text style={[s.label, { color: c.cool }]}>{guidance ? 'Préparation' : 'Fin de séance'}</Text>
-          <Link label="Terminer" onPress={onExit} />
-        </View>
+        <Text style={[s.label, { color: c.cool }]}>
+          {state.phase === 'warmup' ? 'Préparation' : 'Fin de séance'}
+        </Text>
         <View style={{ gap: 10 }}>
           <ExerciseArt name={block.name} group={block.name.startsWith('Core') ? 'Abdos' : ''} wide />
           <Text accessibilityRole="header" style={s.title}>
@@ -63,7 +63,7 @@ export function TimedStep({ block, remaining, guidance, onExit, onNext }: Props)
                 icon="minus"
                 label="Retirer une minute"
                 background={c.raised}
-                onPress={() => setMinutes((m) => Math.max(block.minutes ?? 0, m - 1))}
+                onPress={() => setMinutes(Math.max(block.minutes ?? 0, minutes - 1))}
               />
             )}
             <Text accessibilityRole="timer" style={[s.number, { fontSize: 52, flexShrink: 1 }]}>
@@ -74,7 +74,7 @@ export function TimedStep({ block, remaining, guidance, onExit, onNext }: Props)
                 icon="plus"
                 label="Ajouter une minute"
                 background={c.raised}
-                onPress={() => setMinutes((m) => Math.min(block.maxMinutes ?? m, m + 1))}
+                onPress={() => setMinutes(Math.min(block.maxMinutes ?? minutes, minutes + 1))}
               />
             )}
           </View>
@@ -105,7 +105,7 @@ export function TimedStep({ block, remaining, guidance, onExit, onNext }: Props)
         {!!guidance && <Text style={s.muted}>{guidance}</Text>}
         {!!remaining && <Text style={s.muted}>Ensuite · {remaining}</Text>}
       </ScrollView>
-      <View style={[s.footer, s.detailFooter]}>
+      <View style={s.footer}>
         <Button
           icon="check"
           label={remaining ? 'Étape effectuée' : 'Valider et terminer'}
